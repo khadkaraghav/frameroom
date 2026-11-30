@@ -1,0 +1,19 @@
+node_modules/
+dist/
+# The library (database + 16k+ frame images, ~3.3 GB) stays local.
+data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Secrets and machine-local settings
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# Python bytecode
+__pycache__/
+*.pyc
