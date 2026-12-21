@@ -1,7 +1,10 @@
 import { ASPECT_LABELS } from './color.js';
 
 // Hand-applied tags. `single` categories hold one value per shot.
+export const WEDDING_SHOTS = ['Couple', 'Bride & Groom', 'Bride Solo', 'Bride Details', 'Groom Solo', 'Groom Details'];
+
 export const TAG_CATEGORIES = [
+  { key: 'wedding_shot', label: 'Wedding Shot', group: 'Wedding', values: WEDDING_SHOTS },
   { key: 'shot_type', label: 'Shot Type', group: 'Camera', single: true, values: ['Extreme Wide', 'Wide', 'Medium Wide', 'Medium', 'Medium Close-Up', 'Close-Up', 'Extreme Close-Up', 'Insert'] },
   { key: 'camera_angle', label: 'Camera Angle', group: 'Camera', single: true, values: ['Eye Level', 'Low Angle', 'High Angle', 'Overhead', 'Aerial', 'Dutch Angle'] },
   { key: 'lens', label: 'Lens Size', group: 'Camera', single: true, values: ['Ultra Wide', 'Wide', 'Medium', 'Long Lens', 'Telephoto', 'Macro'] },
@@ -34,7 +37,7 @@ export const TITLE_CATEGORIES = [
 
 export const ALL_CATEGORIES = [...TAG_CATEGORIES, ...COMPUTED_CATEGORIES, ...TITLE_CATEGORIES];
 export const CATEGORY_BY_KEY = Object.fromEntries(ALL_CATEGORIES.map((c) => [c.key, c]));
-export const FILTER_GROUPS = ['Camera', 'Lighting', 'Color', 'Setting', 'Subject', 'Format', 'Title', 'Credits'];
+export const FILTER_GROUPS = ['Wedding', 'Camera', 'Lighting', 'Color', 'Setting', 'Subject', 'Format', 'Title', 'Credits'];
 
 export const TITLE_TYPES = ['Feature Film', 'Short Film', 'TV Series', 'Documentary', 'Music Video', 'Commercial', 'Wedding Film', 'Personal'];
 

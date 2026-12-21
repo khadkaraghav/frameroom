@@ -77,6 +77,21 @@ The one-line synopses for the first 34 films were written for Frameroom; the res
 
 The dev server ignores `data/` in its file watcher (see `vite.config.js`); watching tens of thousands of images made every request take seconds.
 
+## Wedding films
+
+`import_wedding.py` pulls frames from your own wedding work and sorts them into six shot types: Couple, Bride & Groom, Bride Solo, Bride Details, Groom Solo and Groom Details. They appear under the **Wedding Shot** filter.
+
+```powershell
+python scripts/import_wedding.py "D:\Exports\Bride & Groom Wedding Highlight.mp4"
+node scripts/import-frames.js --dir data/wedding-work/final
+```
+
+- **Finished film:** give it the video file. It finds the cuts, tries two frames per shot, and takes the woman and man seen in the most shots as the couple.
+- **Raw footage:** give it a client folder laid out as `<client>/<event>/<camera>/`. S-Log3 clips get a Rec.709 LUT. Put `faces/bride.jpg` and `faces/groom.jpg` in the client folder so it can recognise the couple.
+- **Lighting:** frames with a strong colour cast, murky exposure or smoky club light are dropped. Flat light isn't detected, and some objects and relatives are still mislabelled, so check the frames in `data/wedding-work/final` before importing.
+
+Needs an NVIDIA GPU, ffmpeg, `insightface` and `onnxruntime-gpu`. Footage is only read, and all frames stay in `data/`, which is not in git.
+
 ## Demo content
 
 A brand-new, empty database is seeded with 12 fictional demo titles (105 Unsplash photos via Lorem Picsum) so there is something to browse. The demo has been removed from this library, and a `demo_removed` setting in the database stops it from coming back.

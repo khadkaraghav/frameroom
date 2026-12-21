@@ -316,20 +316,43 @@ def process(slug):
     sel = [rows[k] for k in chosen]
     sel_emb = torch.stack([emb[j] for _, j in sel])
 
+    tag_list = auto_tags([grays[i] for i, _ in sel], [stats[i] for i, _ in sel], sel_emb)
+    caps = captions([imgs[i] for i, _ in sel])
+    frames = []
+    for n, ((i, j), cap) in enumerate(zip(sel, caps)):
+        im = imgs[i]
+        tags = tag_list[n]
+
+        sec = float(files[i].stem[2:])
+        base = f"{slug}-{int(sec):05d}"
+        full = im.copy()
+        if full.width > 1920:
+            full = full.resize((1920, round(full.height * 1920 / full.width)), Image.LANCZOS)
+        full.save(out_dir / f"{base}.jpg", quality=90, optimize=True)
+        th = im.resize((640, round(im.height * 640 / im.width)), Image.LANCZOS)
+        th.save(out_dir / f"{base}-t.jpg", quality=84, optimize=True)
+        frames.append({
+            "file": f"{base}.jpg", "thumb": f"{base}-t.jpg", "width": full.width, "height": full.height,
+            "seconds": round(sec, 2), "timecode": timecode(sec), "description": cap, "tags": tags,
+            "quality": round(float(score[chosen[n]]), 3),
+        })
+
+    json.dump({**meta, "slug": slug, "crop": box, "frames": frames}, open(out_dir / "frames.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    log(f"done  {meta['title']}: {len(frames)} frames chosen from {len(files)} candidates (crop {box})")
+
+
+def auto_tags(grays, stats, sel_emb):
+    """Camera, light and setting tags for each frame. grays, stats and sel_emb (CLIP embeddings) are aligned."""
     zs = {name: zero_shot(sel_emb, cls) for name, cls in
           {"shot": SHOT, "angle": ANGLE, "ie": IE, "time": TIME, "people": PEOPLE, "loc": LOCATION, "src": LIGHT_SOURCE, "atmos": ATMOS}.items()}
     binary = lambda pos, neg: zero_shot(sel_emb, {"y": [pos], "n": [neg]})
     silh = binary("a dark silhouette against a bright background", "a normally lit subject")
     back = binary("a subject backlit with light glowing behind them", "a subject lit from the front")
-
-    caps = captions([imgs[i] for i, _ in sel])
-    frames = []
-    for n, ((i, j), cap) in enumerate(zip(sel, caps)):
-        im = imgs[i]
-        g = grays[i]
+    out = []
+    for n, g in enumerate(grays):
         fcs = faces(cv2.resize(g, (960, int(960 * g.shape[0] / g.shape[1]))))
         fh = max((f[3] for f in fcs), default=0) / (960 * g.shape[0] / g.shape[1])
-        st = stats[i]
+        st = stats[n]
         tags = {}
 
         shot = shot_from_face(fh) if fcs else None
@@ -403,23 +426,8 @@ def process(slug):
         if framing:
             tags["framing"] = framing
         tags["keywords"] = ["auto-tagged"]
-
-        sec = float(files[i].stem[2:])
-        base = f"{slug}-{int(sec):05d}"
-        full = im.copy()
-        if full.width > 1920:
-            full = full.resize((1920, round(full.height * 1920 / full.width)), Image.LANCZOS)
-        full.save(out_dir / f"{base}.jpg", quality=90, optimize=True)
-        th = im.resize((640, round(im.height * 640 / im.width)), Image.LANCZOS)
-        th.save(out_dir / f"{base}-t.jpg", quality=84, optimize=True)
-        frames.append({
-            "file": f"{base}.jpg", "thumb": f"{base}-t.jpg", "width": full.width, "height": full.height,
-            "seconds": round(sec, 2), "timecode": timecode(sec), "description": cap, "tags": tags,
-            "quality": round(float(score[chosen[n]]), 3),
-        })
-
-    json.dump({**meta, "slug": slug, "crop": box, "frames": frames}, open(out_dir / "frames.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    log(f"done  {meta['title']}: {len(frames)} frames chosen from {len(files)} candidates (crop {box})")
+        out.append(tags)
+    return out
 
 
 def run_once(only=None, failed=None):

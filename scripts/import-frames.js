@@ -12,7 +12,9 @@ import { db, newId, tx, ROOT, UPLOAD_DIR } from '../server/db.js';
 import { extractPalette, imageStats } from '../shared/color.js';
 import { cleanTags } from '../shared/taxonomy.js';
 
-const FINAL = path.join(ROOT, 'data', 'frame-work', 'final');
+// --dir <folder> imports from another work folder, e.g. data/wedding-work/final from import_wedding.py.
+const dirArg = process.argv.indexOf('--dir');
+const FINAL = dirArg > 0 ? path.resolve(ROOT, process.argv[dirArg + 1]) : path.join(ROOT, 'data', 'frame-work', 'final');
 const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'film-metadata.json'), 'utf8'));
 const sources = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'film-sources.json'), 'utf8'));
 
@@ -53,11 +55,11 @@ for (const dir of dirs.sort()) {
       titleId,
       film.title,
       film.year,
-      film.duration > 2400 ? 'Feature Film' : 'Short Film',
-      JSON.stringify(m.genres || []),
-      m.director || '',
-      m.cinematographer || '',
-      m.synopsis || '',
+      film.title_type || (film.duration > 2400 ? 'Feature Film' : 'Short Film'),
+      JSON.stringify(film.genres || m.genres || []),
+      film.director ?? m.director ?? '',
+      film.cinematographer ?? m.cinematographer ?? '',
+      film.synopsis || m.synopsis || '',
       link,
       now,
     );
@@ -85,7 +87,7 @@ for (const dir of dirs.sort()) {
         JSON.stringify(cleanTags(f.tags)),
         JSON.stringify(palette),
         JSON.stringify(stats),
-        `${film.title} (${film.year}) · ${src.source || 'Wikimedia Commons'}`,
+        film.credit || `${film.title} (${film.year}) · ${src.source || 'Wikimedia Commons'}`,
         film.source_page || src.page || '',
         Math.max(40, Math.min(1000, Math.round(150 + (f.quality || 0.5) * 700))),
         now - i * 1000,
