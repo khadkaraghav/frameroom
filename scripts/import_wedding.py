@@ -41,7 +41,7 @@ PHOTO_EXT = {".jpg", ".jpeg"}
 SKIP_DIRS = {"audio", "faces", "pipeline_output", "proxies", "proxy"}
 CAPS = {"Couple": 60, "Bride & Groom": 25, "Bride Solo": 20, "Bride Details": 15, "Groom Solo": 15, "Groom Details": 12}
 MIN_QUALITY = 0.55  # CLIP "beautiful cinematic wedding photo" vs "snapshot" score a frame must reach
-MIN_SHARP = 60      # Laplacian variance at 480 px wide; below this a frame reads as soft
+MIN_SHARP = 80      # Laplacian variance at 480 px wide; below this a frame reads as soft
 log = st.log
 
 
@@ -91,12 +91,35 @@ def duration(path):
 def grab(clip, t, out, lut):
     if out.exists():
         return True
-    vf = ("lut3d=slog3.cube," if lut else "") + "scale='min(1920,iw)':-2"
+    # Video is Rec.709 at 16-235, JPEG is BT.601 at 0-255: without the conversion blacks turn grey and colours shift.
+    src = "" if lut else ":in_color_matrix=bt709"
+    vf = ("lut3d=slog3.cube," if lut else "") + f"scale='min(1920,iw)':-2{src}:out_color_matrix=bt601:out_range=pc,format=yuvj420p"
     r = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(clip), "-frames:v", "1", "-vf", vf, "-q:v", "2", "-strict", "unofficial", "-y", str(out)],
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(clip), "-frames:v", "1", "-vf", vf, "-q:v", "2", "-y", str(out)],
         capture_output=True, cwd=WORK,  # lut3d reads slog3.cube from the work folder (no spaces in the path)
     )
     return r.returncode == 0 and out.exists()
+
+
+def trim_bars(path):
+    """Crop black cinema bars baked into the film (equal on both sides, up to a fifth of the frame)."""
+    im = Image.open(path).convert("RGB")
+    g = np.asarray(im.convert("L"))
+
+    def bar(lines):
+        for n, line in enumerate(lines):
+            if np.percentile(line, 99) > 12:
+                return n
+        return len(lines)
+
+    h, w = g.shape
+    y, x = min(bar(g), bar(g[::-1])), min(bar(g.T), bar(g.T[::-1]))
+    y = y + 3 if h * 0.02 < y < h * 0.2 else 0  # 3 px more clears the soft edge
+    x = x + 3 if w * 0.02 < x < w * 0.2 else 0
+    if x or y:
+        im = im.crop((x, y, w - x, h - y))
+        im.save(path, quality=95)
+    return bool(x or y)
 
 
 def spread(items, n):
@@ -221,6 +244,7 @@ def bad_light(rgb, clip_good):
     """Why a frame's lighting is poor, or None. Limits were set on frames sorted by eye. The colour cast is read
     from the brightest fifth of the frame, which should be near neutral, so purple outfits don't count as a cast."""
     small = cv2.resize(rgb, (320, 180), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    small = small * (219 / 255) + 16 / 255  # the limits below were set on frames at video levels (16-235)
     lab = cv2.cvtColor(small, cv2.COLOR_RGB2LAB).reshape(-1, 3)
     p5, p80, p95 = np.percentile(lab[:, 0], [5, 80, 95])
     hi = lab[lab[:, 0] >= p80]
@@ -247,7 +271,7 @@ def classify(imgs, recs, refs):
         mean, std = float(small.mean()), float(small.std())
         sharp = float(cv2.Laplacian((small * 255).astype(np.uint8), cv2.CV_64F).var())
         cats = []
-        if unsafe[i] or not (0.12 < mean < 0.92) or std < 0.04:  # too dark or too bright to be a great shot
+        if unsafe[i] or not (0.07 < mean < 0.98) or std < 0.047:  # too dark or too bright to be a great shot
             out.append(None)
             continue
         if recs[i]["file"] not in FACES:
@@ -370,6 +394,9 @@ def extract_highlight(video, name):
     with cf.ThreadPoolExecutor(4) as ex:
         ok = list(ex.map(lambda j: grab(*j), jobs))
     log(f"{video.name}: pulled {sum(ok)}/{len(jobs)} frames")
+    trimmed = sum(trim_bars(j[2]) for j, got in zip(jobs, ok) if got)
+    if trimmed:
+        log(f"{video.name}: cropped black bars off {trimmed} frames")
     return [r for r in records if (cdir / r["file"]).exists()], cdir
 
 

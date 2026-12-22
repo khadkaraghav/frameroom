@@ -88,14 +88,16 @@ def timestamps(dur):
     return [start + (end - start) * (i + 0.5) / n for i in range(n)]
 
 
-VF = "scale=trunc(iw*sar/2)*2:ih,setsar=1,scale='min(1920,iw)':-2"
+# Convert video-range Y'CbCr to the full-range BT.601 that JPEG viewers expect; without this, browsers show
+# the frames washed out (grey blacks, dull whites).
+VF = "scale=trunc(iw*sar/2)*2:ih,setsar=1,scale='min(1920,iw)':-2:out_color_matrix=bt601:out_range=pc,format=yuvj420p"
 
 
 def grab(src, t, out):
     if out.exists():
         return True
     r = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(src), "-frames:v", "1", "-vf", VF, "-q:v", "2", "-strict", "unofficial", "-y", str(out)],
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(src), "-frames:v", "1", "-vf", VF, "-q:v", "2", "-y", str(out)],
         capture_output=True,
     )
     return r.returncode == 0 and out.exists()
