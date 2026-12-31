@@ -25,6 +25,7 @@ Use the `PORT` environment variable to change the port. The server only listens 
 | Area | Features |
 | --- | --- |
 | **Discover** | Rotating hero, plain-language search, image search, recently added, trending titles, trending colours, a featured title, and top tags (searches, directors, cinematographers, locations, lighting) |
+| **Weddings / Movies** | The library is split in two, with links in the header, cards on Discover and tabs on Shots and Titles (`?lib=weddings` or `?lib=movies`). A title of type Wedding Film goes under Weddings; every other type goes under Movies. |
 | **Shots** | Justified grid with S/M/L thumbnails, infinite scroll, 20 filter categories with live counts (OR within a category, AND across categories), searchable filter list, colour filter with distance and proportion-of-frame sliders, six sort orders, group by title, multi-select into decks, slideshow. Every filter state is in the URL, so you can bookmark or share it. |
 | **Shot detail** | Full-size frame, palette (click a swatch to search by that colour), credits, full tag table (click any tag to filter), similar shots, more from the same title, add/remove decks, full screen, copy link, edit tags, delete. Arrow keys step through the current results. |
 | **Image search** | Drop a reference image. Its palette, brightness and contrast are matched against the library. |

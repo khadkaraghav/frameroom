@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../context.jsx';
-import { CATEGORY_BY_KEY } from '../../shared/taxonomy.js';
+import { CATEGORY_BY_KEY, cleanLibrary } from '../../shared/taxonomy.js';
 import SearchBar from '../components/SearchBar.jsx';
+import LibraryTabs from '../components/LibraryTabs.jsx';
 import FilterPanel from '../components/FilterPanel.jsx';
 import ShotGrid from '../components/ShotGrid.jsx';
 import Slideshow from '../components/Slideshow.jsx';
@@ -12,6 +13,8 @@ import { CloseIcon, FilterIcon, SelectIcon, SlideshowIcon, ChevronDown, PromptIc
 import { copyPromptsFor } from '../components/PromptPanel.jsx';
 
 const UI_PARAMS = ['shot', 'size', 'group', 'panel'];
+// Filters that describe a title or a wedding, so they rarely carry over from one library to the other.
+const LIBRARY_FILTERS = ['wedding_shot', 'title_type', 'genre', 'decade', 'title', 'director', 'cinematographer'];
 const SIZES = { s: 140, m: 210, l: 320 };
 const SORTS = [
   ['relevance', 'Best match'],
@@ -123,6 +126,16 @@ export default function Shots() {
       (all.includes(token) ? all.filter((x) => x !== token) : [...all, token]).forEach((x) => p.append('f', x));
     });
 
+  const lib = cleanLibrary(params.get('lib'));
+  const setLibrary = (key) =>
+    update((p) => {
+      key ? p.set('lib', key) : p.delete('lib');
+      if (!key) return;
+      const keep = p.getAll('f').filter((x) => !LIBRARY_FILTERS.includes(x.split('~')[0]));
+      p.delete('f');
+      keep.forEach((x) => p.append('f', x));
+    });
+
   const clearAll = () =>
     update((p) => {
       ['f', 'color', 'dist', 'prop', 'similar', 'pal', 'br', 'sat', 'con', 'q'].forEach((k) => p.delete(k));
@@ -185,6 +198,7 @@ export default function Shots() {
         />
       )}
       <div className="shots-main">
+        <LibraryTabs value={lib} counts={result?.libraries} onChange={setLibrary} />
         <div className="toolbar">
           <button className={'btn btn-sm' + (panelOpen ? ' active' : '')} onClick={() => setPanel(!panelOpen)}>
             <FilterIcon size={16} /> Filters{activeCount ? ` (${activeCount})` : ''}

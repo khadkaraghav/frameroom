@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useApp } from '../context.jsx';
+import { LIBRARIES } from '../../shared/taxonomy.js';
 import { Logo, UploadIcon } from './Icons.jsx';
 
 export default function Header() {
   const { analysis } = useApp();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const lib = pathname === '/shots' ? new URLSearchParams(search).get('lib') : null;
   const [atTop, setAtTop] = useState(true);
   useEffect(() => {
     const onScroll = () => setAtTop(window.scrollY < 40);
@@ -26,7 +28,11 @@ export default function Header() {
         <NavLink to="/" end>
           Discover
         </NavLink>
-        <NavLink to="/shots">Shots</NavLink>
+        {LIBRARIES.map((l) => (
+          <Link key={l.key} to={`/shots?lib=${l.key}`} className={lib === l.key ? 'active' : ''} aria-current={lib === l.key ? 'page' : undefined}>
+            {l.label}
+          </Link>
+        ))}
         <NavLink to="/titles">Titles</NavLink>
         <NavLink to="/decks">Decks</NavLink>
       </nav>

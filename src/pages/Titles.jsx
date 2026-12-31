@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp } from '../context.jsx';
+import { cleanLibrary } from '../../shared/taxonomy.js';
+import LibraryTabs from '../components/LibraryTabs.jsx';
 import { TitleCard } from '../components/Row.jsx';
 import { ChevronDown, GridIcon, ListIcon, SearchIcon } from '../components/Icons.jsx';
 
@@ -22,10 +24,12 @@ export default function Titles() {
   const [q, setQ] = useState(params.get('q') || '');
   const sort = params.get('sort') || 'popular';
   const type = params.get('type') || '';
+  const lib = cleanLibrary(params.get('lib'));
   const view = params.get('view') || 'grid';
 
   useEffect(() => {
     const p = new URLSearchParams({ sort });
+    if (lib) p.set('lib', lib);
     if (type) p.set('type', type);
     if (params.get('q')) p.set('q', params.get('q'));
     api
@@ -35,11 +39,18 @@ export default function Titles() {
         setError('');
       })
       .catch((e) => setError(e.message));
-  }, [params, sort, type, libraryVersion]);
+  }, [params, sort, type, lib, libraryVersion]);
 
   const set = (k, v) => {
     const p = new URLSearchParams(params);
     v ? p.set(k, v) : p.delete(k);
+    setParams(p, { replace: true });
+  };
+
+  const setLibrary = (key) => {
+    const p = new URLSearchParams(params);
+    key ? p.set('lib', key) : p.delete('lib');
+    p.delete('type');
     setParams(p, { replace: true });
   };
 
@@ -54,6 +65,7 @@ export default function Titles() {
           New title
         </Link>
       </div>
+      <LibraryTabs value={lib} counts={data?.libraries} onChange={setLibrary} />
       <div className="toolbar">
         <form
           className="search search-compact"

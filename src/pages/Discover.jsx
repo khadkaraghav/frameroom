@@ -88,6 +88,24 @@ export default function Discover() {
 
       {data && (
         <div className="discover-body">
+          <section className="section lib-cards">
+            {data.libraries.map((l) => (
+              <Link key={l.key} to={`/shots?lib=${l.key}`} className="lib-card">
+                <div className="lib-card-thumbs">
+                  {l.thumbs.map((t) => (
+                    <img key={t.id} src={t.thumb} alt="" />
+                  ))}
+                </div>
+                <div className="lib-card-foot">
+                  <h2>{l.label}</h2>
+                  <span className="muted small">
+                    {l.shots.toLocaleString()} shots from {l.titles.toLocaleString()} titles
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </section>
+
           <Row title="Recently added" viewAll="/shots?sort=recent">
             {data.recent.map((s) => (
               <RowShot key={s.id} shot={s} onOpen={open(data.recent)} height={160} />

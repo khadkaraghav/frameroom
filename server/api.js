@@ -3,8 +3,8 @@ import multer from 'multer';
 import fs from 'node:fs';
 import path from 'node:path';
 import { db, newId, tx, UPLOAD_DIR } from './db.js';
-import { getIndex, invalidate, queryShots, parseFilters, parsePalette, fullShot, lightShot, lightTitle, similarShots, discover } from './engine.js';
-import { cleanTags, TITLE_TYPES } from '../shared/taxonomy.js';
+import { getIndex, invalidate, queryShots, parseFilters, parsePalette, fullShot, lightShot, lightTitle, similarShots, discover, countLibraries } from './engine.js';
+import { cleanLibrary, cleanTags, libraryOf, TITLE_TYPES } from '../shared/taxonomy.js';
 import { buildPrompt, promptInputFromIndex } from '../shared/prompt.js';
 import { hexToRgb } from '../shared/color.js';
 
@@ -108,6 +108,7 @@ export function createApi() {
     if (p.title) f.push('title~' + p.title);
     res.json(
       queryShots({
+        lib: p.lib,
         q: str(p.q, 300),
         filters: parseFilters(f),
         color: p.color ? '#' + String(p.color).replace(/^#/, '') : null,
@@ -268,7 +269,9 @@ export function createApi() {
   /* ------------------------------- titles ------------------------------- */
   r.get('/titles', (req, res) => {
     const { shots, titles } = getIndex();
-    let list = [...titles.values()].map((t) => lightTitle(t, shots));
+    const lib = cleanLibrary(req.query.lib);
+    const inLibrary = [...titles.values()].filter((t) => !lib || libraryOf(t.type) === lib);
+    let list = inLibrary.map((t) => lightTitle(t, shots));
     const q = str(req.query.q, 100).toLowerCase();
     if (q) list = list.filter((t) => [t.name, t.director, t.cinematographer, t.type, ...t.genres].join(' ').toLowerCase().includes(q));
     if (req.query.type) list = list.filter((t) => t.type === req.query.type);
@@ -281,8 +284,8 @@ export function createApi() {
       recent: (a, b) => b.createdAt - a.createdAt,
     };
     list.sort(sorters[req.query.sort] || sorters.popular);
-    const types = [...new Set([...titles.values()].map((t) => t.type).filter(Boolean))].sort();
-    res.json({ total: list.length, types, titles: list });
+    const types = [...new Set(inLibrary.map((t) => t.type).filter(Boolean))].sort();
+    res.json({ total: list.length, types, libraries: countLibraries([...titles.values()], (t) => t.type), titles: list });
   });
 
   r.get('/titles/:id', (req, res) => {

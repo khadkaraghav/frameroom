@@ -112,6 +112,19 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .tab { background: none; border: 0; padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .tab.on { background: var(--panel-2); color: var(--text); }
 
+/* library switch: all, weddings, movies */
+.lib-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.lib-tab { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 6px 0 10px; font-family: var(--display); font-size: 17px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.lib-tab:hover { color: var(--text); }
+.lib-tab.on { color: var(--text); border-bottom-color: var(--accent); }
+.lib-count { margin-left: 7px; font-family: var(--font); font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.lib-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.lib-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); transition: border-color 0.15s; }
+.lib-card:hover { border-color: var(--accent); color: var(--text); }
+.lib-card-thumbs { display: flex; gap: 2px; height: 170px; }
+.lib-card-thumbs img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+.lib-card-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 16px; }
+
 /* chips */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
@@ -502,6 +515,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .title-hero-content { padding: 100px 16px 28px; }
 }
 @media (max-width: 560px) {
+  .hdr { gap: 6px; padding: 0 10px; }
+  .hdr-nav { gap: 0; }
+  .hdr-nav a { padding: 6px 4px; font-size: 12.5px; }
   .hdr-right .btn { padding: 0 9px; font-size: 0; gap: 0; }
   .hdr-right .btn svg { width: 18px; height: 18px; }
   .hero { min-height: 480px; }

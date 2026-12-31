@@ -1,6 +1,6 @@
 // In-memory index over the library: text search, faceted filtering, color filtering and similarity.
 import { db } from './db.js';
-import { TAG_CATEGORIES, COMPUTED_CATEGORIES, TITLE_CATEGORIES, ALL_CATEGORIES, tagValues } from '../shared/taxonomy.js';
+import { TAG_CATEGORIES, COMPUTED_CATEGORIES, TITLE_CATEGORIES, ALL_CATEGORIES, LIBRARIES, cleanLibrary, libraryOf, tagValues } from '../shared/taxonomy.js';
 import { deriveTags, paletteWithLab, paletteSimilarity, colorCoverage, hexToRgb, rgbToLab, COLOR_SWATCHES } from '../shared/color.js';
 
 let cache = null;
@@ -415,8 +415,18 @@ function seededRank(id, seed) {
   return h >>> 0;
 }
 
+// How many items fall in each library, plus the total. `typeOf` returns an item's title type.
+export function countLibraries(items, typeOf) {
+  const out = { all: items.length };
+  for (const l of LIBRARIES) out[l.key] = 0;
+  for (const x of items) out[libraryOf(typeOf(x))]++;
+  return out;
+}
+
 export function queryShots(opts) {
-  const { shots, titles, phrases, byId } = getIndex();
+  const { shots: allShots, titles, phrases, byId } = getIndex();
+  const lib = cleanLibrary(opts.lib);
+  const shots = lib ? allShots.filter((s) => libraryOf(s.title?.type) === lib) : allShots;
   const filters = opts.filters || {};
   let base = shots;
   const relevance = new Map();
@@ -521,7 +531,8 @@ export function queryShots(opts) {
     total: result.length,
     titleCount: new Set(result.map((s) => s.titleId)).size,
     libraryTotal: shots.length,
-    libraryTitles: titles.size,
+    libraryTitles: countLibraries([...titles.values()], (t) => t.type)[lib || 'all'],
+    libraries: countLibraries(allShots, (s) => s.title?.type),
     page,
     pages: Math.max(1, Math.ceil(result.length / limit)),
     sort,
@@ -578,10 +589,25 @@ export function discover() {
     .all()
     .map((r) => ({ value: r.q, count: r.n }));
 
+  // One card per library, with a few wide frames from its most popular titles.
+  const libraryShots = countLibraries(shots, (s) => s.title?.type);
+  const libraryTitles = countLibraries(titleList, (t) => t.type);
+  const libraries = LIBRARIES.map((l) => ({
+    ...l,
+    shots: libraryShots[l.key],
+    titles: libraryTitles[l.key],
+    thumbs: titleList
+      .filter((t) => libraryOf(t.type) === l.key && t.cover?.aspect >= 1.3)
+      .sort((a, b) => b.popularity - a.popularity)
+      .slice(0, 3)
+      .map((t) => t.cover),
+  })).filter((l) => l.shots);
+
   const featured = trendingTitles.length ? trendingTitles[Math.floor(Date.now() / 86400000) % Math.min(5, trendingTitles.length)] : null;
 
   return {
     stats: { shots: shots.length, titles: titles.size, analyzed: shots.filter((s) => s.stats).length },
+    libraries,
     heroes: heroes.map(lightShot),
     recent: recent.map(lightShot),
     trendingTitles,

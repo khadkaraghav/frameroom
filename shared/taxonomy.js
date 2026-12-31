@@ -41,6 +41,14 @@ export const FILTER_GROUPS = ['Wedding', 'Camera', 'Lighting', 'Color', 'Setting
 
 export const TITLE_TYPES = ['Feature Film', 'Short Film', 'TV Series', 'Documentary', 'Music Video', 'Commercial', 'Wedding Film', 'Personal'];
 
+// The two halves of the library. A title's type decides where it goes: anything that isn't a wedding film counts as a movie.
+export const LIBRARIES = [
+  { key: 'weddings', label: 'Weddings' },
+  { key: 'movies', label: 'Movies' },
+];
+export const libraryOf = (titleType) => (titleType === 'Wedding Film' ? 'weddings' : 'movies');
+export const cleanLibrary = (v) => (LIBRARIES.some((l) => l.key === v) ? v : '');
+
 // Validates and cleans a tags object coming from a client.
 export function cleanTags(input) {
   const out = {};
